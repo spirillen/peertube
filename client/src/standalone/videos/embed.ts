@@ -300,7 +300,7 @@ export class PeerTubeEmbed {
 
       this.player.playlist().updateSelected()
 
-      this.player.on('stopped', () => {
+      this.player.on('auto-stopped', () => {
         this.playNextPlaylistVideo()
       })
     }

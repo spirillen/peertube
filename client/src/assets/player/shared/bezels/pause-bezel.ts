@@ -35,23 +35,36 @@ const Component = videojs.getComponent('Component')
 class PauseBezel extends Component {
   container: HTMLDivElement
 
+  private playerPauseHandler: () => void
+  private playerPlayHandler: () => void
+
   constructor (player: videojs.Player, options?: videojs.ComponentOptions) {
     super(player, options)
 
     // Hide bezels on mobile since we already have our mobile overlay
     if (isMobile()) return
 
-    player.on('pause', (_: any) => {
+    this.playerPauseHandler = () => {
       if (player.seeking() || player.ended()) return
       this.container.innerHTML = getPauseBezel()
       this.showBezel()
-    })
+    }
 
-    player.on('play', (_: any) => {
+    this.playerPlayHandler = () => {
       if (player.seeking()) return
       this.container.innerHTML = getPlayBezel()
       this.showBezel()
-    })
+    }
+
+    player.on('pause', this.playerPauseHandler)
+    player.on('play', this.playerPlayHandler)
+  }
+
+  dispose () {
+    if (this.playerPauseHandler) this.player().off('pause', this.playerPauseHandler)
+    if (this.playerPlayHandler) this.player().off('pause', this.playerPlayHandler)
+
+    super.dispose()
   }
 
   createEl () {

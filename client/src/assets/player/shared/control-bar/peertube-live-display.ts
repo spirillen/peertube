@@ -13,7 +13,9 @@ class PeerTubeLiveDisplay extends ClickableComponent {
 
     this.interval = this.setInterval(() => this.updateClass(), 1000)
 
-    this.show()
+    this.updateShowing()
+    this.on(this.player(), 'durationchange', () => this.updateShowing())
+
     this.updateSync(true)
   }
 
@@ -82,11 +84,15 @@ class PeerTubeLiveDisplay extends ClickableComponent {
     }
   }
 
-  private getHLSJS () {
-    const p2pMediaLoader = this.player()?.p2pMediaLoader
-    if (!p2pMediaLoader) return undefined
+  updateShowing () {
+    if (this.player().duration() === Infinity) this.show()
+    else this.hide()
+  }
 
-    return p2pMediaLoader().getHLSJS()
+  private getHLSJS () {
+    if (!this.player()?.usingPlugin('p2pMediaLoader')) return
+
+    return this.player().p2pMediaLoader().getHLSJS()
   }
 }
 

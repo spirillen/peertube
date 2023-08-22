@@ -195,7 +195,11 @@ const contextStore: { [ id in ContextType ]: (string | { [ id: string ]: string 
   Announce: buildContext(),
   Comment: buildContext(),
   Delete: buildContext(),
-  Rate: buildContext()
+  Rate: buildContext(),
+
+  Chapters: buildContext({
+    hasPart: 'sc:hasPart'
+  })
 }
 
 async function getContextData (type: ContextType, contextFilter: ContextFilter) {

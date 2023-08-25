@@ -1,11 +1,16 @@
 import { isArray } from './misc.js'
-import { VideoChapterUpdate } from '@peertube/peertube-models'
+import { VideoChapter, VideoChapterUpdate } from '@peertube/peertube-models'
 import { Unpacked } from '@peertube/peertube-typescript-utils'
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import validator from 'validator'
 
-export function areVideoChaptersValid (value: any) {
-  return isArray(value) && value.every(v => isVideoChapterValid(v))
+export function areVideoChaptersValid (value: VideoChapter[]) {
+  if (!isArray(value)) return false
+  if (!value.every(v => isVideoChapterValid(v))) return false
+
+  const timecodes = value.map(c => c.timecode)
+
+  return new Set(timecodes).size === timecodes.length
 }
 
 export function isVideoChapterValid (value: Unpacked<VideoChapterUpdate['chapters']>) {

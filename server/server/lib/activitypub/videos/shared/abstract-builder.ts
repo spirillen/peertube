@@ -143,9 +143,9 @@ export abstract class APVideoAbstractBuilder {
   }
 
   protected async updateChaptersOutsideTransaction (video: MVideoFullLight) {
-    if (!this.videoObject.chapters || typeof this.videoObject.chapters !== 'string') return
+    if (!this.videoObject.hasParts || typeof this.videoObject.hasParts !== 'string') return
 
-    const { body } = await fetchAP<VideoChaptersObject>(this.videoObject.chapters)
+    const { body } = await fetchAP<VideoChaptersObject>(this.videoObject.hasParts)
     if (!isVideoChaptersObjectValid(body)) {
       logger.warn('Chapters AP object is not valid, skipping', { body, ...this.lTags() })
       return
@@ -155,15 +155,9 @@ export abstract class APVideoAbstractBuilder {
 
     return retryTransactionWrapper(() => {
       return sequelizeTypescript.transaction(async t => {
-        await VideoChapterModel.deleteChapters(video.id, t)
+        const chapters = body.hasPart.map(p => ({ title: p.name, timecode: p.startOffset }))
 
-        for (const part of body.hasPart) {
-          await VideoChapterModel.create({
-            title: part.name,
-            timecode: part.startOffset,
-            videoId: video.id
-          }, { transaction: t })
-        }
+        await VideoChapterModel.replaceChapters({ chapters, transaction: t, videoId: video.id })
       })
     })
   }

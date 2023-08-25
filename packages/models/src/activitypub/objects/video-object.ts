@@ -50,7 +50,7 @@ export interface VideoObject {
   dislikes: string
   shares: string
   comments: string
-  chapters: string
+  hasParts: string
 
   attributedTo: ActivityPubAttributedTo[]
 

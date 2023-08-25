@@ -34,6 +34,8 @@ import {
 } from '../../../middlewares/index.js'
 import { ScheduleVideoUpdateModel } from '../../../models/video/schedule-video-update.js'
 import { VideoModel } from '../../../models/video/video.js'
+import { getChaptersFromContainer } from '@peertube/peertube-ffmpeg'
+import { VideoChapterModel } from '@server/models/video/video-chapter.js'
 
 const lTags = loggerTagsFactory('api', 'video')
 const auditLogger = auditLoggerFactory('videos')
@@ -143,6 +145,9 @@ async function addVideo (options: {
   const videoFile = await buildNewFile({ path: videoPhysicalFile.path, mode: 'web-video' })
   const originalFilename = videoPhysicalFile.originalname
 
+  const chapters = await getChaptersFromContainer(videoPhysicalFile.path)
+  logger.debug(`Got ${chapters.length} chapters from video "${video.name}" container`, { chapters, ...lTags(video.uuid) })
+
   // Move physical file
   const destination = VideoPathManager.Instance.getFSVideoFileOutputPath(video, videoFile)
   await move(videoPhysicalFile.path, destination)
@@ -187,6 +192,8 @@ async function addVideo (options: {
         privacy: videoInfo.scheduleUpdate.privacy || null
       }, sequelizeOptions)
     }
+
+    await VideoChapterModel.replaceChapters({ videoId: video.id, chapters, transaction: t })
 
     await autoBlacklistVideoIfNeeded({
       video,

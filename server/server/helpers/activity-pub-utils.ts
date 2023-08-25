@@ -79,6 +79,8 @@ const contextStore: { [ id in ContextType ]: (string | { [ id: string ]: string 
 
     uploadDate: 'sc:uploadDate',
 
+    hasParts: 'sc:hasParts',
+
     views: {
       '@type': 'sc:Number',
       '@id': 'pt:views'
@@ -198,7 +200,10 @@ const contextStore: { [ id in ContextType ]: (string | { [ id: string ]: string 
   Rate: buildContext(),
 
   Chapters: buildContext({
-    hasPart: 'sc:hasPart'
+    name: 'sc:name',
+    hasPart: 'sc:hasPart',
+    endOffset: 'sc:endOffset',
+    startOffset: 'sc:startOffset'
   })
 }
 

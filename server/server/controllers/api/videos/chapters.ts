@@ -2,7 +2,7 @@ import express from 'express'
 import { asyncMiddleware, asyncRetryTransactionMiddleware, authenticate } from '../../../middlewares/index.js'
 import { updateVideoChaptersValidator, videosCustomGetValidator } from '../../../middlewares/validators/index.js'
 import { VideoChapterModel } from '@server/models/video/video-chapter.js'
-import { HttpStatusCode, VideoChapterUpdate, VideoChapters } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoChapterUpdate } from '@peertube/peertube-models'
 import { sequelizeTypescript } from '@server/initializers/database.js'
 import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
 import { federateVideoIfNeeded } from '@server/lib/activitypub/videos/federate.js'
@@ -31,7 +31,7 @@ export {
 async function listVideoChapters (req: express.Request, res: express.Response) {
   const chapters = await VideoChapterModel.listChaptersOfVideo(res.locals.onlyVideo.id)
 
-  return res.json({ chapters: chapters.map(c => c.toFormattedJSON()) } as VideoChapters)
+  return res.json({ chapters: chapters.map(c => c.toFormattedJSON()) })
 }
 
 async function replaceVideoChapters (req: express.Request, res: express.Response) {
@@ -40,15 +40,7 @@ async function replaceVideoChapters (req: express.Request, res: express.Response
 
   await retryTransactionWrapper(() => {
     return sequelizeTypescript.transaction(async t => {
-      await VideoChapterModel.deleteChapters(video.id, t)
-
-      for (const chapter of body.chapters) {
-        await VideoChapterModel.create({
-          timecode: chapter.timecode,
-          title: chapter.title,
-          videoId: video.id
-        }, { transaction: t })
-      }
+      await VideoChapterModel.replaceChapters({ videoId: video.id, chapters: body.chapters, transaction: t })
 
       await federateVideoIfNeeded(video, false, t)
     })

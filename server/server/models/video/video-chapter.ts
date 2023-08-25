@@ -10,10 +10,8 @@ import { getSort } from '../shared/sort.js'
   tableName: 'videoChapter',
   indexes: [
     {
-      fields: [ 'videoId' ]
-    },
-    {
-      fields: [ 'timecode' ]
+      fields: [ 'videoId', 'timecode' ],
+      unique: true
     }
   ]
 })
@@ -54,6 +52,24 @@ export class VideoChapterModel extends Model<Partial<AttributesOnly<VideoChapter
     }
 
     return VideoChapterModel.destroy(query)
+  }
+
+  static async replaceChapters (options: {
+    videoId: number
+    chapters: VideoChapter[]
+    transaction: Transaction
+  }) {
+    const { chapters, transaction, videoId } = options
+
+    await VideoChapterModel.deleteChapters(videoId, transaction)
+
+    for (const chapter of chapters) {
+      await VideoChapterModel.create({
+        title: chapter.title,
+        timecode: chapter.timecode,
+        videoId
+      }, { transaction })
+    }
   }
 
   static listChaptersOfVideo (videoId: number) {

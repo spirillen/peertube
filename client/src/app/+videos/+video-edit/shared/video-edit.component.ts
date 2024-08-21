@@ -75,8 +75,8 @@ import { EmbedComponent } from '../../../shared/shared-main/video/embed.componen
 import { LiveDocumentationLinkComponent } from '../../../shared/shared-video-live/live-documentation-link.component'
 import { I18nPrimengCalendarService } from './i18n-primeng-calendar.service'
 import { ThumbnailManagerComponent } from './thumbnail-manager/thumbnail-manager.component'
-import { VideoCaptionAddModalComponent } from './video-caption-add-modal.component'
-import { VideoCaptionEditModalContentComponent } from './video-caption-edit-modal-content/video-caption-edit-modal-content.component'
+import { VideoCaptionAddModalComponent } from './caption/video-caption-add-modal.component'
+import { VideoCaptionEditModalContentComponent } from './caption/video-caption-edit-modal-content.component'
 import { VideoEditType } from './video-edit.type'
 
 type VideoLanguages = VideoConstant<string> & { group?: string }
@@ -398,9 +398,10 @@ export class VideoEditComponent implements OnInit, OnDestroy {
   }
 
   openEditCaptionModal (videoCaption: VideoCaptionWithPathEdit) {
-    const modalRef = this.modalService.open(VideoCaptionEditModalContentComponent, { centered: true, keyboard: false })
+    const modalRef = this.modalService.open(VideoCaptionEditModalContentComponent, { centered: true, keyboard: false, size: 'xl' })
     modalRef.componentInstance.videoCaption = videoCaption
     modalRef.componentInstance.serverConfig = this.serverConfig
+    modalRef.componentInstance.publishedVideo = this.publishedVideo
     modalRef.componentInstance.captionEdited.subscribe(this.onCaptionEdited.bind(this))
   }
 

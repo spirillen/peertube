@@ -1,0 +1,103 @@
+<div class="modal-header">
+  <h4 i18n class="modal-title">Edit caption "{{ videoCaption.language.label }}"</h4>
+  <button class="border-0 p-0" title="Close this modal" i18n-title (click)="hide()">
+    <my-global-icon iconName="cross"></my-global-icon>
+  </button>
+</div>
+
+<div class="modal-body">
+
+  <div class="row">
+
+    <my-embed *ngIf="publishedVideo" #embed class="col-md-12 col-xl-6 mb-3" [video]="publishedVideo" enableAPI="true"></my-embed>
+
+    <div [ngClass]="publishedVideo ? 'col-xl-6 col-md-12' : ''">
+
+      <div class="text-center mb-2 ms-3">
+        <my-peertube-checkbox
+          inputName="raw-edition"
+          [(ngModel)]="rawEdition" (ngModelChange)="onRawEditionSwitch()"
+          i18n-labelText labelText="Raw edition"
+        ></my-peertube-checkbox>
+      </div>
+
+      <div [hidden]="!rawEdition" [formGroup]="form">
+        <textarea
+          id="captionFileContent"
+          formControlName="captionFileContent"
+          i18n-label aria-label="Caption raw content"
+          class="form-control caption-raw-textarea fs-7"
+          [ngClass]="{ 'input-error': formErrors['captionFileContent'] }"
+          #textarea
+        >
+        </textarea>
+
+        <div *ngIf="formErrors.captionFileContent" class="form-error" role="alert">
+          {{ formErrors.captionFileContent }}
+        </div>
+      </div>
+
+      <div class="segments pe-3 ps-3" [hidden]="rawEdition">
+        <div class="pt-1 pb-1" *ngFor="let segment of segments">
+          <div class="d-flex align-items-center">
+            @if (updateSegment === segment) {
+              <div class="flex-grow-1">
+                <div>
+                  <my-timestamp-input
+                    class="me-1"
+                    inputName="segmentStart" [disableBorder]="false" [maxTimestamp]="publishedVideo.duration * 1000" mask="99:99:99.999"
+                    [(ngModel)]="segment.startMs" [parser]="timestampParser" [formatter]="timestampFormatter"
+                  ></my-timestamp-input>
+
+                  <my-button *ngIf="publishedVideo" icon="clock-arrow-down" i18n-title title="Use video current time as start time" (click)="videoTimeForSegmentStart(segment)">
+                  </my-button>
+
+                  <my-global-icon class="d-inline-block ms-2 me-2" iconName="move-right"></my-global-icon>
+
+                  <my-timestamp-input
+                    class="me-1"
+                    inputName="segmentEnd" [disableBorder]="false" [maxTimestamp]="publishedVideo.duration * 1000" mask="99:99:99.999"
+                    [(ngModel)]="segment.endMs" [parser]="timestampParser" [formatter]="timestampFormatter"
+                  ></my-timestamp-input>
+
+                  <my-button *ngIf="publishedVideo" icon="clock-arrow-down" i18n-title title="Use video current time as end time" (click)="videoTimeForSegmentEnd(segment)">
+                  </my-button>
+                </div>
+
+                <textarea class="form-control w-100 mt-2 fs-7" [(ngModel)]="segment.text"></textarea>
+              </div>
+
+              <div class="d-flex ms-3 mt-2 flex-column">
+                <my-button class="mb-1" i18n-title title="Save" icon="tick" (click)="updateSegment = undefined; onEditionEnded(segment)"></my-button>
+                <my-delete-button i18n-title title="Delete this segment" (click)="deleteSegment(segment)"></my-delete-button>
+              </div>
+            } @else {
+              <div
+                class="flex-grow-1 segment-text" [ngClass]="getSegmentClasses(segment)" role="button" tabindex="0" i18n-title title="Jump to this segment"
+                (keyup.enter)="onSegmentClick($event, segment)" (click)="onSegmentClick($event, segment)"
+                [ngClass]="{ active: activeSegment === segment }"
+              >
+                <strong class="segment-start me-2 d-block">{{ segment.startFormatted }} -> {{ segment.endFormatted }}</strong>
+                <span class="segment-text fs-7">{{ segment.text }}</span>
+              </div>
+
+              <my-edit-button class="ms-3" i18n-title title="Edit this segment" (click)="updateSegment = segment"></my-edit-button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-footer inputs">
+  <input
+    type="button" role="button" i18n-value value="Cancel" class="peertube-button grey-button"
+    (click)="cancel()" (key.enter)="cancel()"
+  >
+
+  <input
+    type="button" i18n-value value="Edit this caption" class="peertube-button orange-button"
+    [disabled]="rawEdition && !form.valid" (click)="updateCaption()"
+  >
+</div>

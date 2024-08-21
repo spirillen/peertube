@@ -10,6 +10,10 @@ my-peertube-checkbox {
   margin-bottom: 1rem;
 }
 
+my-timestamp-input {
+  width: 85px;
+}
+
 .nav-tabs {
   margin-bottom: 15px;
 }
@@ -53,11 +57,11 @@ my-peertube-checkbox {
     @include margin-right(15px);
 
     &.caption-entry-state-create {
-      color: #39CC0B;
+      color: $green;
     }
 
     &.caption-entry-state-delete {
-      color: #FF0000;
+      color: $red;
     }
   }
 

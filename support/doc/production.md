@@ -39,8 +39,7 @@ sudo chmod 755 /var/www/peertube
 Create the production database and a peertube user inside PostgreSQL:
 
 ```bash
-cd /var/www/peertube
-sudo -u postgres createuser -P peertube
+cd /var/www/peertube && sudo -u postgres createuser -P peertube
 ```
 
 Here you should enter a password for PostgreSQL `peertube` user, that should be copied in `production.yaml` file.
@@ -53,8 +52,7 @@ sudo -u postgres createdb -O peertube -E UTF8 -T template0 peertube_prod
 Then enable extensions PeerTube needs:
 
 ```bash
-sudo -u postgres psql -c "CREATE EXTENSION pg_trgm;" peertube_prod
-sudo -u postgres psql -c "CREATE EXTENSION unaccent;" peertube_prod
+sudo -u postgres psql -c "CREATE EXTENSION pg_trgm;" peertube_prod  && sudo -u postgres psql -c "CREATE EXTENSION unaccent;" peertube_prod
 ```
 
 ### :page_facing_up: Prepare PeerTube directory
@@ -69,28 +67,22 @@ VERSION=$(curl -s https://api.github.com/repos/chocobozzz/peertube/releases/late
 Open the peertube directory, create a few required directories:
 
 ```bash
-cd /var/www/peertube
-sudo -u peertube mkdir config storage versions
-sudo -u peertube chmod 750 config/
+cd /var/www/peertube  && sudo -u peertube mkdir config storage versions  && sudo -u peertube chmod 750 config/
 ```
 
 
 Download the latest version of the Peertube client, unzip it and remove the zip:
 
 ```bash
-cd /var/www/peertube/versions
 # Releases are also available on https://builds.joinpeertube.org/release
-sudo -u peertube wget -q "https://github.com/Chocobozzz/PeerTube/releases/download/${VERSION}/peertube-${VERSION}.zip"
-sudo -u peertube unzip -q peertube-${VERSION}.zip && sudo -u peertube rm peertube-${VERSION}.zip
+cd /var/www/peertube/versions && sudo -u peertube wget -q "https://github.com/Chocobozzz/PeerTube/releases/download/${VERSION}/peertube-${VERSION}.zip"  && sudo -u peertube unzip -q peertube-${VERSION}.zip && sudo -u peertube rm peertube-${VERSION}.zip
 ```
 
 
 Install Peertube:
 
 ```bash
-cd /var/www/peertube
-sudo -u peertube ln -s versions/peertube-${VERSION} ./peertube-latest
-cd ./peertube-latest && sudo -H -u peertube npm run install-node-dependencies -- --production
+cd /var/www/peertube && sudo -u peertube ln -s versions/peertube-${VERSION} ./peertube-latest && cd ./peertube-latest && sudo -H -u peertube npm run install-node-dependencies -- --production
 ```
 
 ### :wrench: PeerTube configuration
@@ -99,15 +91,13 @@ Copy the default configuration file that contains the default configuration prov
 You **must not** update this file.
 
 ```bash
-cd /var/www/peertube
-sudo -u peertube cp peertube-latest/config/default.yaml config/default.yaml
+cd /var/www/peertube && sudo -u peertube cp peertube-latest/config/default.yaml config/default.yaml
 ```
 
 Now copy the production example configuration:
 
 ```bash
-cd /var/www/peertube
-sudo -u peertube cp peertube-latest/config/production.yaml.example config/production.yaml
+cd /var/www/peertube && sudo -u peertube cp peertube-latest/config/production.yaml.example config/production.yaml
 ```
 
 Then edit the `config/production.yaml` file according to your webserver and database configuration. In particular:
@@ -135,8 +125,7 @@ sudo cp /var/www/peertube/peertube-latest/support/nginx/peertube /etc/nginx/site
 Set the domain for the webserver configuration file by replacing `[peertube-domain]` with the domain for the peertube server:
 
 ```bash
-sudo sed -i 's/${WEBSERVER_HOST}/[peertube-domain]/g' /etc/nginx/sites-available/peertube
-sudo sed -i 's/${PEERTUBE_HOST}/127.0.0.1:9000/g' /etc/nginx/sites-available/peertube
+sudo sed -i 's/${WEBSERVER_HOST}/[peertube-domain]/g' /etc/nginx/sites-available/peertube && sudo sed -i 's/${PEERTUBE_HOST}/127.0.0.1:9000/g' /etc/nginx/sites-available/peertube
 ```
 
 Then modify the webserver configuration file. Please pay attention to:
@@ -156,9 +145,7 @@ sudo ln -s /etc/nginx/sites-available/peertube /etc/nginx/sites-enabled/peertube
 To generate the certificate for your domain as required to make https work you can use [Let's Encrypt](https://letsencrypt.org/):
 
 ```bash
-sudo systemctl stop nginx
-sudo certbot certonly --standalone --post-hook "systemctl restart nginx"
-sudo systemctl restart nginx
+sudo systemctl stop nginx && sudo certbot certonly --standalone --post-hook "systemctl restart nginx" && sudo systemctl restart nginx
 ```
 
 Certbot should have installed a cron to automatically renew your certificate.
@@ -167,7 +154,7 @@ Since our nginx template supports webroot renewal, we suggest you to update the 
 ```bash
 # Replace authenticator = standalone by authenticator = webroot
 # Add webroot_path = /var/www/certbot
-sudo vim /etc/letsencrypt/renewal/your-domain.com.conf
+sudo nano /etc/letsencrypt/renewal/your-domain.com.conf
 ```
 
 If you plan to have many concurrent viewers on your PeerTube instance, consider increasing `worker_connections` value: https://nginx.org/en/docs/ngx_core_module.html#worker_connections.
@@ -185,8 +172,7 @@ sudo pkg install dehydrated
 ### :alembic: Linux TCP/IP Tuning
 
 ```bash
-sudo cp /var/www/peertube/peertube-latest/support/sysctl.d/30-peertube-tcp.conf /etc/sysctl.d/
-sudo sysctl -p /etc/sysctl.d/30-peertube-tcp.conf
+sudo cp /var/www/peertube/peertube-latest/support/sysctl.d/30-peertube-tcp.conf /etc/sysctl.d/ && sudo sysctl -p /etc/sysctl.d/30-peertube-tcp.conf
 ```
 
 Your distro may enable this by default, but at least Debian 9 does not, and the default FIFO
@@ -223,8 +209,7 @@ sudo systemctl enable peertube
 Run:
 
 ```bash
-sudo systemctl start peertube
-sudo journalctl -feu peertube
+sudo systemctl start peertube && sudo journalctl -feu peertube
 ```
 
 <details>
@@ -233,8 +218,7 @@ sudo journalctl -feu peertube
 On FreeBSD, copy the startup script and update rc.conf:
 
 ```bash
-sudo install -m 0555 /var/www/peertube/peertube-latest/support/freebsd/peertube /usr/local/etc/rc.d/
-sudo sysrc peertube_enable="YES"
+sudo install -m 0555 /var/www/peertube/peertube-latest/support/freebsd/peertube /usr/local/etc/rc.d/ && sudo sysrc peertube_enable="YES"
 ```
 
 Run:
@@ -250,8 +234,7 @@ sudo service peertube start
 If your OS uses OpenRC, copy the service script:
 
 ```bash
-sudo cp /var/www/peertube/peertube-latest/support/init.d/peertube /etc/init.d/
-sudo cp /var/www/peertube/peertube-latest/support/conf.d/peertube /etc/conf.d/
+sudo cp /var/www/peertube/peertube-latest/support/init.d/peertube /etc/init.d/ && sudo cp /var/www/peertube/peertube-latest/support/conf.d/peertube /etc/conf.d/
 ```
 
 If you want to start PeerTube on boot:
@@ -263,8 +246,7 @@ sudo rc-update add peertube default
 Run and print last logs:
 
 ```bash
-sudo /etc/init.d/peertube start
-tail -f /var/log/peertube/peertube.log
+sudo /etc/init.d/peertube start && tail -f /var/log/peertube/peertube.log
 ```
 </details>
 
@@ -296,8 +278,7 @@ Now your instance is up you can:
 Run the upgrade script (the password it asks is PeerTube's database user password):
 
 ```bash
-cd /var/www/peertube/peertube-latest/scripts && sudo -H -u peertube ./upgrade.sh
-sudo systemctl restart peertube # Or use your OS command to restart PeerTube if you don't use systemd
+cd /var/www/peertube/peertube-latest/scripts && sudo -H -u peertube ./upgrade.sh && sudo systemctl restart peertube # Or use your OS command to restart PeerTube if you don't use systemd
 ```
 
 You may want to run `sudo -u peertube pnpm store prune` after several upgrades to free up disk space.
@@ -308,9 +289,7 @@ You may want to run `sudo -u peertube pnpm store prune` after several upgrades t
 Make a SQL backup
 
 ```bash
-SQL_BACKUP_PATH="backup/sql-peertube_prod-$(date -Im).bak" && \
-    cd /var/www/peertube && sudo -u peertube mkdir -p backup && \
-    sudo -u postgres pg_dump -F c peertube_prod | sudo -u peertube tee "$SQL_BACKUP_PATH" >/dev/null
+SQL_BACKUP_PATH="backup/sql-peertube_prod-$(date -Im).bak" && cd /var/www/peertube && sudo -u peertube mkdir -p backup && sudo -u postgres pg_dump -F c peertube_prod | sudo -u peertube tee "$SQL_BACKUP_PATH" >/dev/null
 ```
 
 Fetch the latest tagged version of Peertube:
@@ -322,32 +301,25 @@ VERSION=$(curl -s https://api.github.com/repos/chocobozzz/peertube/releases/late
 Download the new version and unzip it:
 
 ```bash
-cd /var/www/peertube/versions && \
-    sudo -u peertube wget -q "https://github.com/Chocobozzz/PeerTube/releases/download/${VERSION}/peertube-${VERSION}.zip" && \
-    sudo -u peertube unzip -o peertube-${VERSION}.zip && \
-    sudo -u peertube rm peertube-${VERSION}.zip
+cd /var/www/peertube/versions && sudo -u peertube wget -q "https://github.com/Chocobozzz/PeerTube/releases/download/${VERSION}/peertube-${VERSION}.zip" && sudo -u peertube unzip -o peertube-${VERSION}.zip && sudo -u peertube rm peertube-${VERSION}.zip
 ```
 
 Install node dependencies:
 
 ```bash
-cd /var/www/peertube/versions/peertube-${VERSION} && \
-    sudo -H -u peertube npm run install-node-dependencies -- --production
+cd /var/www/peertube/versions/peertube-${VERSION} && sudo -H -u peertube npm run install-node-dependencies -- --production
 ```
 
 Copy new configuration defaults values and update your configuration file:
 
 ```bash
-sudo -u peertube cp /var/www/peertube/versions/peertube-${VERSION}/config/default.yaml /var/www/peertube/config/default.yaml
-diff -u /var/www/peertube/versions/peertube-${VERSION}/config/production.yaml.example /var/www/peertube/config/production.yaml
+sudo -u peertube cp /var/www/peertube/versions/peertube-${VERSION}/config/default.yaml /var/www/peertube/config/default.yaml && diff -u /var/www/peertube/versions/peertube-${VERSION}/config/production.yaml.example /var/www/peertube/config/production.yaml
 ```
 
 Change the link to point to the latest version:
 
 ```bash
-cd /var/www/peertube && \
-    sudo unlink ./peertube-latest && \
-    sudo -u peertube ln -s versions/peertube-${VERSION} ./peertube-latest
+cd /var/www/peertube && sudo unlink ./peertube-latest && sudo -u peertube ln -s versions/peertube-${VERSION} ./peertube-latest
 ```
 </details>
 
@@ -372,8 +344,7 @@ cd /var/www/peertube && sudo -u peertube cp config/production.yaml.new config/pr
 Check changes in nginx configuration:
 
 ```bash
-cd /var/www/peertube/versions
-diff -u "$(ls -t | head -2 | tail -1)/support/nginx/peertube" "$(ls -t | head -1)/support/nginx/peertube"
+cd /var/www/peertube/versions && diff -u "$(ls -t | head -2 | tail -1)/support/nginx/peertube" "$(ls -t | head -1)/support/nginx/peertube"
 ```
 
 ### Update systemd service
@@ -381,17 +352,14 @@ diff -u "$(ls -t | head -2 | tail -1)/support/nginx/peertube" "$(ls -t | head -1
 Check changes in systemd configuration:
 
 ```bash
-cd /var/www/peertube/versions
-diff -u "$(ls -t | head -2 | tail -1)/support/systemd/peertube.service" "$(ls -t | head -1)/support/systemd/peertube.service"
+cd /var/www/peertube/versions && diff -u "$(ls -t | head -2 | tail -1)/support/systemd/peertube.service" "$(ls -t | head -1)/support/systemd/peertube.service"
 ```
 
 <details>
 <summary><strong>If using OpenRC</strong></summary>
 
 ```bash
-cd /var/www/peertube/versions
-diff -u "$(ls -t | head -2 | tail -1)/support/init.d/peertube" "$(ls -t | head -1)/support/init.d/peertube"
-diff -u "$(ls -t | head -2 | tail -1)/support/conf.d/peertube" "$(ls -t | head -1)/support/conf.d/peertube"
+cd /var/www/peertube/versions && diff -u "$(ls -t | head -2 | tail -1)/support/init.d/peertube" "$(ls -t | head -1)/support/init.d/peertube" && diff -u "$(ls -t | head -2 | tail -1)/support/conf.d/peertube" "$(ls -t | head -1)/support/conf.d/peertube"
 ```
 </details>
 
@@ -420,9 +388,5 @@ sudo systemctl restart peertube && sudo journalctl -fu peertube
 Change `peertube-latest` destination to the previous version and restore your SQL backup:
 
 ```bash
-OLD_VERSION="v0.42.42" && SQL_BACKUP_PATH="backup/sql-peertube_prod-20180119-1018.bak" && \
-  cd /var/www/peertube && sudo -u peertube unlink ./peertube-latest && \
-  sudo -u peertube ln -s "versions/peertube-$OLD_VERSION" peertube-latest && \
-  sudo -u postgres pg_restore -c -C -d peertube_prod "$SQL_BACKUP_PATH" && \
-  sudo systemctl restart peertube
+OLD_VERSION="v0.42.42" && SQL_BACKUP_PATH="backup/sql-peertube_prod-20180119-1018.bak" && cd /var/www/peertube && sudo -u peertube unlink ./peertube-latest && sudo -u peertube ln -s "versions/peertube-$OLD_VERSION" peertube-latest && sudo -u postgres pg_restore -c -C -d peertube_prod "$SQL_BACKUP_PATH" && sudo systemctl restart peertube
 ```

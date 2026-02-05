@@ -25,23 +25,23 @@ cd /your/peertube/directory
 #### Get the latest Compose file
 
 ```shell
-curl https://raw.githubusercontent.com/chocobozzz/PeerTube/master/support/docker/production/docker-compose.yml > docker-compose.yml
+curl https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/docker/production/compose.yaml > compose.yaml
 ```
 
-View the source of the file you're about to download: [docker-compose.yml](https://github.com/Chocobozzz/PeerTube/blob/master/support/docker/production/docker-compose.yml)
+View the source of the file you're about to download: [compose.yaml](https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/docker/production/compose.yaml)
 
 #### Get the latest env_file
 
 ```shell
-curl https://raw.githubusercontent.com/Chocobozzz/PeerTube/master/support/docker/production/.env > .env
+curl https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/docker/production/.env > .env
 ```
 
-View the source of the file you're about to download: [.env](https://github.com/Chocobozzz/PeerTube/blob/master/support/docker/production/.env)
+View the source of the file you're about to download: [.env](https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/docker/production/.env)
 
-#### Tweak the `docker-compose.yml` file there according to your needs
+#### Tweak the `compose.yaml` file there according to your needs
 
 ```shell
-sudo nano docker-compose.yml
+sudo nano compose.yaml
 ```
 
 #### Then tweak the `.env` file to change the environment variables settings
@@ -50,7 +50,7 @@ sudo nano docker-compose.yml
 sudo nano .env
 ```
 
-In the downloaded example [.env](https://github.com/Chocobozzz/PeerTube/blob/master/support/docker/production/.env), you must replace:
+In the downloaded example [.env](https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/docker/production/.env), you must replace:
 - `<MY POSTGRES USERNAME>`
 - `<MY POSTGRES PASSWORD>`
 - `<MY DOMAIN>` without 'https://'
@@ -58,7 +58,7 @@ In the downloaded example [.env](https://github.com/Chocobozzz/PeerTube/blob/mas
 - `<MY PEERTUBE SECRET>`
 
 Other environment variables are used in
-[/support/docker/production/config/custom-environment-variables.yaml](https://github.com/Chocobozzz/PeerTube/blob/master/support/docker/production/config/custom-environment-variables.yaml) and can be
+[/support/docker/production/config/custom-environment-variables.yaml](https://framagit.org/framasoft/peertube/PeerTube/-/blob/develop/support/docker/production/config/custom-environment-variables.yaml) and can be
 intuited from usage.
 
 #### Webserver
@@ -71,15 +71,13 @@ Install the template that the nginx container will use.
 The container will generate the configuration by replacing `${WEBSERVER_HOST}` and `${PEERTUBE_HOST}` using your docker compose env file.
 
 ```shell
-mkdir -p docker-volume/nginx docker-volume/nginx-logs
-curl https://raw.githubusercontent.com/Chocobozzz/PeerTube/master/support/nginx/peertube > docker-volume/nginx/peertube
+mkdir -p docker-volume/nginx docker-volume/nginx-logs && curl https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/nginx/peertube > docker-volume/nginx/peertube
 ```
 
 You need to manually generate the first SSL/TLS certificate using Let's Encrypt:
 
 ```shell
-mkdir -p docker-volume/certbot
-docker run -it --rm --name certbot -p 80:80 -v "$(pwd)/docker-volume/certbot/conf:/etc/letsencrypt" certbot/certbot certonly --standalone
+mkdir -p docker-volume/certbot && docker run -it --rm --name certbot -p 80:80 -v "$(pwd)/docker-volume/certbot/conf:/etc/letsencrypt" certbot/certbot certonly --standalone
 ```
 
 A dedicated container in the docker-compose will automatically renew this certificate and reload nginx.
@@ -106,9 +104,10 @@ You can also grep your peertube container's logs for the default `root` password
 
 ```bash
 docker compose logs peertube | grep -A1 root
+```
 
-peertube_1  | [example.com:443] 2019-11-16 04:26:06.082 info: Username: root
-peertube_1  | [example.com:443] 2019-11-16 04:26:06.083 info: User password: abcdefghijklmnop
+```bash
+peertube_1  | [example.com:443] 2019-11-16 04:26:06.082 info: Username: root && peertube_1  | [example.com:443] 2019-11-16 04:26:06.083 info: User password: abcdefghijklmnop
 ```
 
 #### Obtaining Your Automatically Generated DKIM DNS TXT Record
@@ -136,14 +135,13 @@ See the production guide ["What now" section](https://docs.joinpeertube.org/inst
 ## Upgrade
 
 ::: warning
-Check the changelog (in particular the *IMPORTANT NOTES* section): https://github.com/Chocobozzz/PeerTube/blob/develop/CHANGELOG.md
+Check the changelog (in particular the *IMPORTANT NOTES* section): https://framagit.org/framasoft/peertube/PeerTube/-/blob/develop/CHANGELOG.md
 :::
 
 Pull the latest images:
 
 ```shell
-cd /your/peertube/directory
-docker compose pull
+cd /your/peertube/directory && docker compose pull
 ```
 
 Stop, delete the containers and internal volumes (to invalidate static client files shared by `peertube` and `webserver` containers):
@@ -155,8 +153,7 @@ docker compose down -v
 Update the nginx configuration:
 
 ```shell
-mv docker-volume/nginx/peertube docker-volume/nginx/peertube.bak
-curl https://raw.githubusercontent.com/Chocobozzz/PeerTube/master/support/nginx/peertube > docker-volume/nginx/peertube
+mv docker-volume/nginx/peertube docker-volume/nginx/peertube.bak && curl https://framagit.org/framasoft/peertube/PeerTube/-/raw/develop/support/nginx/peertube > docker-volume/nginx/peertube
 ```
 
 Rerun PeerTube:
@@ -179,8 +176,7 @@ cd /docker-compose/directory
 Prepare the backups directory and stop all containers except the database:
 
 ```sh
-mkdir -p backups
-docker compose stop peertube webserver certbot
+mkdir -p backups && docker compose stop peertube webserver certbot
 ```
 
 Go inside the database container:
@@ -214,15 +210,15 @@ docker compose cp postgres:/tmp/pg.dump backups/pg.dump
 Stop the database container and prepare the data for the new cluster:
 
 ```sh
-docker compose stop postgres
-mv ./docker-volume/db ./docker-volume/db.bak
+docker compose stop postgres && # should be working without the backslash!!
+mv ./docker-volume/db ./docker-volume/db.bak &&
 mkdir ./docker-volume/db && chmod 700 ./docker-volume/db
 ```
 
 Upgrade your PostgreSQL container version (for example replace `postgres:13-alpine` by `postgres:17-alpine`):
 
 ```sh
-vim docker-compose.yml
+nano compose.yaml
 ```
 
 Pull new PostgreSQL Docker image:
@@ -234,8 +230,7 @@ docker compose pull
 Restart PostgreSQL only container and wait until you see: `database system is ready to accept connections`
 
 ```sh
-docker compose up -d postgres
-docker compose logs -f postgres
+docker compose up -d postgres && docker compose logs -f postgres
 ```
 
 Copy the database dump inside the container:
@@ -257,8 +252,11 @@ Then, reset the PeerTube database user password to fix a potential authenticatio
 export PGUSER="$POSTGRES_USER"
 export PGDATABASE="$POSTGRES_DB"
 export PGPASSWORD="$POSTGRES_PASSWORD"
-psql -U "$POSTGRES_USER" -c "SELECT version();"
-psql -U "$POSTGRES_USER" -f /tmp/pg.dump
+```
+
+```bash
+psql -U "$POSTGRES_USER" -c "SELECT version();" &&
+psql -U "$POSTGRES_USER" -f /tmp/pg.dump &&
 psql -U "$POSTGRES_USER" -c "ALTER USER $POSTGRES_USER WITH PASSWORD '$POSTGRES_PASSWORD'"
 ```
 
@@ -271,7 +269,7 @@ exit
 Restart other services and check everything is fine:
 
 ```sh
-docker compose up -d peertube webserver certbot
+docker compose up -d peertube webserver certbot &&
 docker compose logs -f peertube
 ```
 
@@ -287,8 +285,8 @@ rm -rf ./docker-volume/db.bak backups
 ### Production
 
 ```shell
-git clone https://github.com/chocobozzz/PeerTube /tmp/peertube
-cd /tmp/peertube
+git clone https://framagit.org/framasoft/peertube/PeerTube.git /tmp/peertube &&
+cd /tmp/peertube &&
 docker build . -f ./support/docker/production/Dockerfile
 ```
 

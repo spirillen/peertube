@@ -153,7 +153,8 @@ docker compose down -v
 Update the nginx configuration:
 
 ```shell
-mv docker-volume/nginx/peertube docker-volume/nginx/peertube.bak && curl https://raw.githubusercontent.com/Chocobozzz/PeerTube/master/support/nginx/peertube > docker-volume/nginx/peertube
+mv docker-volume/nginx/peertube docker-volume/nginx/peertube.bak && \
+  curl -SL https://raw.githubusercontent.com/Chocobozzz/PeerTube/master/support/nginx/peertube > docker-volume/nginx/peertube
 ```
 
 Rerun PeerTube:

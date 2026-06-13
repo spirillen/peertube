@@ -1,0 +1,13 @@
+{
+  "name": "PeerTube Dev",
+  "build": {
+    "context": "..",
+    "dockerfile": "../support/docker/devcontainer/Dockerfile"
+  },
+  "forwardPorts": [3000, 5432, 6379, 9000],
+  "remoteEnv": {
+    "NODE_CONFIG": "{\"import\":{\"videos\":{\"torrent\":{\"enabled\":false}}},\"webserver\":{\"hostname\":\"localhost\",\"port\":\"3000\",\"https\":false}}"
+  },
+  "postCreateCommand": "sudo service postgresql start && sudo service redis-server start && sudo su postgres -c 'psql -v ON_ERROR_STOP=1' < support/docker/devcontainer/setup_postgres.sql && npm run install-node-dependencies && npm run build:server",
+  "postStartCommand": "sudo service postgresql start && sudo service redis-server start && sudo su postgres -c 'psql -v ON_ERROR_STOP=1' < support/docker/devcontainer/setup_postgres.sql"
+}

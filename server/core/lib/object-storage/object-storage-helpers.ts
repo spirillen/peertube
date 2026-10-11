@@ -1,4 +1,5 @@
 import { pipelinePromise } from '@server/helpers/core-utils.js'
+import { wait } from '@peertube/peertube-core-utils'
 import { isArray } from '@server/helpers/custom-validators/misc.js'
 import { CONFIG } from '@server/initializers/config.js'
 import Bluebird from 'bluebird'
@@ -202,7 +203,7 @@ async function makeAvailable (options: {
   key: string
   destination: string
   bucketInfo: BucketInfo
-}) {
+}, currentTry = 1) {
   const { key, destination, bucketInfo } = options
 
   await ensureDir(dirname(options.destination))
@@ -214,16 +215,26 @@ async function makeAvailable (options: {
     Key: buildKey(key, bucketInfo)
   })
 
-  const client = await getClient()
-  const response = await client.send(command)
-    .catch(err => {
-      throw parseS3Error(err)
-    })
+  logger.info(`makeAvailable try ${currentTry} to download ${destination}`)
+  try {
 
-  const file = createWriteStream(destination)
-  await pipelinePromise(response.Body as Readable, file)
+    const client = await getClient()
+    const response = await client.send(command)
+      .catch(err => {
+        throw parseS3Error(err)
+      })
 
-  file.close()
+    const file = createWriteStream(destination)
+    await pipelinePromise(response.Body as Readable, file)
+
+    file.close()
+    logger.info(`makeAvailable finished ${destination}`)
+
+  } catch (err) {
+    logger.error(`Will retry download for ${destination}, failure on try ${currentTry} was: ${err.message}`)
+    await wait(2000)
+    return makeAvailable(options, currentTry + 1)
+  }
 }
 
 function buildKey (key: string, bucketInfo: BucketInfo) {

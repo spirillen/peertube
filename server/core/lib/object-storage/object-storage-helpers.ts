@@ -1,4 +1,5 @@
 import { pipelinePromise } from '@server/helpers/core-utils.js'
+import { wait } from '@peertube/peertube-core-utils'
 import { isArray } from '@server/helpers/custom-validators/misc.js'
 import { CONFIG } from '@server/initializers/config.js'
 import Bluebird from 'bluebird'
@@ -202,28 +203,54 @@ async function makeAvailable (options: {
   key: string
   destination: string
   bucketInfo: BucketInfo
-}) {
+},
+  currentTry = 1,
+  nextByteToDownload = 0,
+  maxChunkSize = 64 * 1024 * 1024,
+) {
   const { key, destination, bucketInfo } = options
 
   await ensureDir(dirname(options.destination))
 
-  const { GetObjectCommand } = await import('@aws-sdk/client-s3')
-
-  const command = new GetObjectCommand({
-    Bucket: bucketInfo.BUCKET_NAME,
-    Key: buildKey(key, bucketInfo)
-  })
-
+  const { HeadObjectCommand, GetObjectCommand } = await import('@aws-sdk/client-s3')
   const client = await getClient()
-  const response = await client.send(command)
-    .catch(err => {
-      throw parseS3Error(err)
+
+  try {
+    const head = await client.send(new HeadObjectCommand({
+      Bucket: bucketInfo.BUCKET_NAME,
+      Key: buildKey(key, bucketInfo)
+    }))
+
+    logger.info(`makeAvailable try ${currentTry} to download ${destination} at ${nextByteToDownload}/${head.ContentLength}`)
+
+    const lastByteToDownload = head.ContentLength - 1
+    const lastByteInChunk = Math.min(lastByteToDownload, nextByteToDownload + maxChunkSize - 1)
+    const response = await client.send(new GetObjectCommand({
+      Bucket: bucketInfo.BUCKET_NAME,
+      Key: buildKey(key, bucketInfo),
+      Range: `bytes=${nextByteToDownload}-${lastByteInChunk}`
+    }))
+      .catch(err => {
+        throw parseS3Error(err)
+      })
+
+    const file = createWriteStream(destination, {
+      flags: nextByteToDownload > 0 ? 'r+' : 'w',
+      start: nextByteToDownload
     })
+    await pipelinePromise(response.Body as Readable, file)
 
-  const file = createWriteStream(destination)
-  await pipelinePromise(response.Body as Readable, file)
-
-  file.close()
+    file.close()
+    if (lastByteInChunk === lastByteToDownload) {
+      logger.info(`makeAvailable FINISHED ${destination}`)
+    } else {
+      return makeAvailable(options, currentTry, lastByteInChunk + 1, maxChunkSize)
+    }
+  } catch (err) {
+    logger.error(`Will retry download for ${destination}, failure on try ${currentTry} was: ${err.message}`)
+    await wait(2000)
+    return makeAvailable(options, currentTry + 1, nextByteToDownload, maxChunkSize)
+  }
 }
 
 function buildKey (key: string, bucketInfo: BucketInfo) {
